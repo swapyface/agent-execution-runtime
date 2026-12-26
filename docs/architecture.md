@@ -25,8 +25,8 @@ mutate external state or hang; resource isolation and deadlines are future
 milestones. Invalid results are reported after execution, not rolled back.
 The event stream excludes task, arguments, results and exception messages;
 registered tool names remain visible, and observations contain raw result data.
-The task, policy output, and serialized results are not encrypted. No durable
-checkpoint or replay guarantee exists yet.
+The task, policy output, and serialized results are not encrypted. The v0.1 in-memory path has no durable checkpoint or replay guarantee.
+The opt-in v0.2 path is described in [durability](durability.md).
 
 Pure synchronous execution makes the state transitions easy to test before
 introducing crash recovery or concurrency. A subsequent milestone must define
