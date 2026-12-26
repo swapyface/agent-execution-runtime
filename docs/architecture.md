@@ -1,0 +1,33 @@
+# Execution model
+
+The runtime accepts a task and a policy callable. A policy receives a frozen
+view of the current step, remaining steps, registered tool names, and prior
+tool observations. It returns either a ToolCall or Finish. The runtime owns
+the transition from running to one terminal state.
+
+## Invariants
+
+- Each run has its own ID, event sequence and observations.
+- At most max_steps policy invocations and max_tool_calls proposed tool attempts.
+- Unknown tools and malformed arguments consume the same attempt budget as
+  valid tools; a valid Finish can still occur after the last allowed attempt.
+- Only named, registered handlers are invoked by the runtime dispatcher.
+- Exact types distinguish integers from booleans; arguments are copied via JSON.
+- Exceptions from policies become terminal failures; handler exceptions are
+  recoverable observations. No automatic side-effect retries occur.
+- Results are serialized to JSON and checked against a retained byte limit.
+
+## Trust boundary and trade-offs
+
+This reference implementation trusts the policy and handlers as local Python
+code. Registration controls dispatch, not process privileges. Handlers can
+mutate external state or hang; resource isolation and deadlines are future
+milestones. Invalid results are reported after execution, not rolled back.
+The event stream excludes task, arguments, results and exception messages;
+registered tool names remain visible, and observations contain raw result data.
+The task, policy output, and serialized results are not encrypted. No durable
+checkpoint or replay guarantee exists yet.
+
+Pure synchronous execution makes the state transitions easy to test before
+introducing crash recovery or concurrency. A subsequent milestone must define
+idempotency keys, transaction boundaries, and recovery of ambiguous tool outcomes.
