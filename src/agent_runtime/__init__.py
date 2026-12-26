@@ -11,3 +11,9 @@ from .registry import RegisteredTool, ToolRegistry
 from .mcp_stdio import MCPError, discover_tools
 __all__ += ["ProcessSpec", "ProcessError", "isolated_tool", "RegisteredTool",
             "ToolRegistry", "MCPError", "discover_tools"]
+from .memory import MemoryScope, MemoryRecord, MemoryHit, MemoryStore
+from .context import (ContextBudget, ContextBudgetError, ContextAssembler,
+                      AssembledContext, ContextPolicy, byte_units)
+__all__ += ["MemoryScope", "MemoryRecord", "MemoryHit", "MemoryStore",
+            "ContextBudget", "ContextBudgetError", "ContextAssembler",
+            "AssembledContext", "ContextPolicy", "byte_units"]

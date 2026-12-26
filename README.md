@@ -89,3 +89,19 @@ interoperability](docs/tools.md) and [measured reference results](benchmarks/too
 ```bash
 python benchmarks/tools_bench.py --iterations 50
 ```
+
+
+## v0.4 — Context engineering and scoped memory
+
+ContextAssembler packs mandatory instructions and execution metadata, recent
+observations and scoped SQLite BM25 memory into a bounded JSON prompt. It
+supports caller-supplied token counters, output/framing reserves, deterministic
+lossy clipping with provenance, and an explicit ContextPolicy adapter. The
+default benchmark counts UTF-8 bytes rather than model tokens.
+
+See [context architecture and constraints](docs/context.md) and
+[measured reference results](benchmarks/context-reference.json).
+
+```bash
+python benchmarks/context_bench.py --iterations 100
+```

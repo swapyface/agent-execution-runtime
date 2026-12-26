@@ -1,0 +1,33 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations": 100,
+    "warmup": 5,
+    "records": 200,
+    "observations": 24,
+    "window_units": 4096,
+    "output_reserve": 512,
+    "framing_reserve": 64,
+    "unit": "utf8_bytes",
+    "retrieval_k": 5
+  },
+  "retrieval": {
+    "count": 100,
+    "median_ms": 2.119649,
+    "p95_ms": 3.122371
+  },
+  "assembly": {
+    "count": 100,
+    "median_ms": 13.841534,
+    "p95_ms": 19.932057
+  },
+  "median_full_context_units": 70137.0,
+  "median_bounded_context_units": 3451.0,
+  "aggregate_reduction_percent": 95.08,
+  "target_recall_at_5": 1.0,
+  "target_in_context": 1.0,
+  "budget_violations": 0
+}

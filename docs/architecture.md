@@ -34,3 +34,6 @@ idempotency keys, transaction boundaries, and recovery of ambiguous tool outcome
 
 The v0.3 [process and MCP layer](tools.md) provides an explicit registry,
 bounded subprocess IPC and schema-pinned protocol calls, not an OS sandbox.
+
+The v0.4 [context and memory layer](context.md) adds bounded JSON assembly,
+explicit scoped retrieval and a policy adapter without changing tool dispatch.

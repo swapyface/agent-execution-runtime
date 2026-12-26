@@ -5,7 +5,7 @@
 | v0.1 | Typed agent loop and state machine | Implemented |
 | v0.2 | Durable checkpoints and crash recovery | Implemented |
 | v0.3 | Tool registry extensions, MCP and process isolation | Implemented |
-| v0.4 | Context and memory budgets | Planned |
+| v0.4 | Context and memory budgets | Implemented |
 | v0.5 | Authorization and human approvals | Planned |
 | v0.6 | Scheduling, concurrency and orchestration | Planned |
 | v0.7 | Tracing and replay | Planned |
