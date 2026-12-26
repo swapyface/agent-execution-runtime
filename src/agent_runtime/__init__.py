@@ -6,3 +6,8 @@ __all__ = ["Action", "AgentRuntime", "Event", "Finish", "RunResult",
 
 from .durable import DurableRuntime, TransactionalTool
 __all__ += ["DurableRuntime", "TransactionalTool"]
+from .process import ProcessSpec, ProcessError, isolated_tool
+from .registry import RegisteredTool, ToolRegistry
+from .mcp_stdio import MCPError, discover_tools
+__all__ += ["ProcessSpec", "ProcessError", "isolated_tool", "RegisteredTool",
+            "ToolRegistry", "MCPError", "discover_tools"]

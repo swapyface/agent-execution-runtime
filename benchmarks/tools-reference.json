@@ -1,0 +1,27 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations": 50,
+    "warmup": 3,
+    "argument": 41,
+    "mcp_session": "fresh initialize, paginated rediscovery, call"
+  },
+  "in_process": {
+    "count": 50,
+    "median_ms": 0.00012,
+    "p95_ms": 0.000151
+  },
+  "subprocess": {
+    "count": 50,
+    "median_ms": 33.750573,
+    "p95_ms": 55.420312
+  },
+  "mcp_stdio": {
+    "count": 50,
+    "median_ms": 40.570411,
+    "p95_ms": 80.059767
+  }
+}

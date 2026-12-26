@@ -31,3 +31,6 @@ The opt-in v0.2 path is described in [durability](durability.md).
 Pure synchronous execution makes the state transitions easy to test before
 introducing crash recovery or concurrency. A subsequent milestone must define
 idempotency keys, transaction boundaries, and recovery of ambiguous tool outcomes.
+
+The v0.3 [process and MCP layer](tools.md) provides an explicit registry,
+bounded subprocess IPC and schema-pinned protocol calls, not an OS sandbox.
