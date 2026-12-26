@@ -1,0 +1,33 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "measured_iterations": 100,
+    "warmup_iterations": 5,
+    "tool_calls_per_run": 1,
+    "journal": "WAL",
+    "synchronous": "FULL"
+  },
+  "in_memory_no_effect": {
+    "count": 100,
+    "median_ms": 0.0512,
+    "p95_ms": 0.144383
+  },
+  "durable_with_local_effect": {
+    "count": 100,
+    "median_ms": 2.039784,
+    "p95_ms": 3.729962
+  },
+  "reopen_and_recover_after_rollback": {
+    "count": 100,
+    "median_ms": 1.621181,
+    "p95_ms": 2.892615
+  },
+  "committed_effects_including_warmup": 210,
+  "expected_effects_including_warmup": 210,
+  "duplicate_effects": 0,
+  "fault_recoveries_including_warmup": 105
+}

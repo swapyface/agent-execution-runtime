@@ -3,8 +3,8 @@
 A dependency-free, CPU-friendly foundation for bounded AI-agent execution.
 The policy proposes typed decisions; the runtime validates tool arguments,
 enforces invocation budgets, records ordered events, and returns a terminal
-outcome. The first milestone is a synchronous, in-memory reference implementation,
-not a durable or secure production runtime.
+outcome. The core is synchronous and in-memory; v0.2 adds an opt-in durable SQLite runtime.
+Neither path is a secure production runtime.
 
 ## Quick start
 
@@ -52,7 +52,27 @@ See [architecture and constraints](docs/architecture.md) and [roadmap](docs/road
 **Limitations:** policy and tool handlers are trusted in-process Python code;
 they can block, consume resources or produce side effects before a result is
 validated. Budgets are invocation-count and retained-output limits, not
-wall-clock, memory, cost, or security limits. No persistence, sandbox, identity,
-authorization, distributed execution or live model integration exists yet.
+wall-clock, memory, cost, or security limits. The original AgentRuntime has no persistence; DurableRuntime adds local SQLite
+checkpoints. No sandbox, identity, authorization, distributed execution or live
+model integration exists yet.
 A successful terminal state means the policy supplied a nonempty final answer,
 not that its factual correctness or task completion was independently evaluated.
+
+## v0.2 — Durable execution
+
+The optional SQLite runtime persists execution checkpoints and a per-action
+effect ledger. Transactional tools can commit local database effects and
+their results atomically. Ordinary external tools with uncertain outcomes
+fail closed and are never automatically redelivered. This is local durability,
+not a distributed exactly-once guarantee.
+
+Read the [durability design and runnable example](docs/durability.md).
+Run the measured recovery benchmark:
+
+```bash
+python benchmarks/durable_bench.py --iterations 100
+```
+
+The [reference results](benchmarks/durable-reference.json) report latency,
+recovery count and committed effect verification. No paid API or model
+download is required.
