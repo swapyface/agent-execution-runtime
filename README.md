@@ -53,8 +53,8 @@ See [architecture and constraints](docs/architecture.md) and [roadmap](docs/road
 they can block, consume resources or produce side effects before a result is
 validated. Budgets are invocation-count and retained-output limits, not
 wall-clock, memory, cost, or security limits. The original AgentRuntime has no persistence; DurableRuntime adds local SQLite
-checkpoints. No sandbox, identity, authorization, distributed execution or live
-model integration exists yet.
+checkpoints. No adversarial sandbox, identity, authorization, distributed execution or live
+model integration exists yet. v0.3 adds a bounded POSIX subprocess boundary.
 A successful terminal state means the policy supplied a nonempty final answer,
 not that its factual correctness or task completion was independently evaluated.
 
@@ -76,3 +76,16 @@ python benchmarks/durable_bench.py --iterations 100
 The [reference results](benchmarks/durable-reference.json) report latency,
 recovery count and committed effect verification. No paid API or model
 download is required.
+
+
+## v0.3 — Registry, MCP and process execution
+
+Versioned explicit tool selections, bounded POSIX subprocess execution, and a
+limited MCP 2025-03-26 stdio adapter with allowlisted tools and schema pinning.
+Commands are provisioned by the operator; the subprocess boundary does not
+protect the host from malicious executable code. See [tool execution and
+interoperability](docs/tools.md) and [measured reference results](benchmarks/tools-reference.json).
+
+```bash
+python benchmarks/tools_bench.py --iterations 50
+```
