@@ -7,8 +7,11 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import time
 from typing import Callable, Mapping
 from uuid import uuid4
+
+from .security import Decision, SecurityPolicy, Principal, argument_digest
 
 from .core import (AgentRuntime, Event, Finish, JsonValue, Policy, RunResult,
                    RunStatus, Tool, ToolCall, ToolResult, View, _json)
@@ -44,7 +47,8 @@ class DurableRuntime:
     def __init__(self, database: str | Path, tools: list[Tool | TransactionalTool],
                  *, deployment_id: str, max_steps: int = 8,
                  max_tool_calls: int = 4, max_result_bytes: int = 8192,
-                 fault_hook: Callable[[str], None] | None = None):
+                 fault_hook: Callable[[str], None] | None = None,
+                 security: SecurityPolicy | None = None):
         if not isinstance(deployment_id, str) or not deployment_id.strip():
             raise ValueError("deployment_id must be nonempty")
         if str(database) in ("", ":memory:"):
@@ -59,13 +63,19 @@ class DurableRuntime:
         self.max_tool_calls = max_tool_calls
         self.max_result_bytes = max_result_bytes
         self.fault_hook = fault_hook or (lambda stage: None)
-        self.config = hashlib.sha256(_json({
+        if security is not None and not isinstance(security, SecurityPolicy):
+            raise ValueError("invalid security policy")
+        self._security = security
+        config_data = {
             "deployment": deployment_id, "max_steps": max_steps,
             "max_tool_calls": max_tool_calls, "max_result_bytes": max_result_bytes,
             "tools": {t.name: {"mode": self._mode(t),
                      "parameters": {k: v.__name__ for k, v in t.parameters.items()}}
                       for t in tools}
-        }).encode()).hexdigest()
+        }
+        if security is not None:
+            config_data["security"] = security.fingerprint()
+        self.config = hashlib.sha256(_json(config_data).encode()).hexdigest()
         conn = self._connect()
         try:
             conn.execute("PRAGMA journal_mode=WAL")
@@ -86,10 +96,21 @@ class DurableRuntime:
                     result_json TEXT,
                     PRIMARY KEY(run_id, step)
                 );
+                CREATE TABLE IF NOT EXISTS approvals (
+                    approval_id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(run_id),
+                    step INTEGER NOT NULL, tool TEXT NOT NULL, arguments_json TEXT NOT NULL,
+                    digest TEXT NOT NULL, expires REAL NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('pending','approved','denied','expired','consumed')),
+                    reviewer TEXT, UNIQUE(run_id, step)
+                );
                 PRAGMA user_version=1;
             """)
         finally:
             conn.close()
+
+    @property
+    def security(self):
+        return self._security
 
     @staticmethod
     def _mode(tool):
@@ -153,16 +174,106 @@ class DurableRuntime:
         run_id = str(uuid4())
         state = dict(task=task, status="running", steps=0, attempts=0, answer=None,
                      error_code=None, events=[], observations=[], pending=None)
+        if self.security is not None:
+            state["security_fingerprint"] = self.security.fingerprint()
         self._emit(state, "run_started")
         with self._transaction() as conn:
             conn.execute("INSERT INTO runs VALUES (?,?,?,?)",
                          (run_id, self.config, policy_id, _json(state)))
         return run_id
 
+    def approval_request(self, run_id: str) -> dict | None:
+        """Trusted application review surface; includes exact arguments for review."""
+        conn = self._connect()
+        try:
+            row, state = self._load(conn, run_id)
+            if self.security is None or row["config"] != self.config:
+                raise PermissionError("security configuration mismatch")
+            if state["status"] != "waiting_approval":
+                return None
+            request = conn.execute("SELECT * FROM approvals WHERE approval_id=? AND run_id=?",
+                                   (state["approval_id"], run_id)).fetchone()
+            return dict(request)
+        finally:
+            conn.close()
+
+    def review(self, run_id: str, approval_id: str, *, reviewer: Principal,
+               digest: str, approve: bool) -> None:
+        """Only called by trusted application code after an authenticated human decision."""
+        if type(approve) is not bool:
+            raise ValueError("explicit boolean approval required")
+        with self._transaction() as conn:
+            row, state = self._load(conn, run_id)
+            if self.security is None or row["config"] != self.config:
+                raise PermissionError("security configuration mismatch")
+            req = conn.execute("SELECT * FROM approvals WHERE approval_id=? AND run_id=?",
+                               (approval_id, run_id)).fetchone()
+            if (state["status"] != "waiting_approval" or state.get("approval_id") != approval_id
+                    or req is None or req["state"] != "pending" or req["digest"] != digest
+                    or argument_digest(json.loads(req["arguments_json"])) != digest):
+                raise PermissionError("approval not pending or digest mismatch")
+            if not self.security.can_review(req["tool"], reviewer):
+                raise PermissionError("reviewer not authorized")
+            if time.time() >= req["expires"]:
+                raise PermissionError("approval expired")
+            conn.execute("UPDATE approvals SET state=?, reviewer=? WHERE approval_id=?",
+                         ("approved" if approve else "denied", reviewer.subject, approval_id))
+            self._emit(state, "approval_reviewed", "approved" if approve else "denied")
+            self._save(conn, run_id, state)
+
+    def _advance_approval(self, run_id, policy_id):
+        with self._transaction() as conn:
+            row, state = self._load(conn, run_id)
+            self._check(row, policy_id)
+            if state["status"] != "waiting_approval":
+                return False, None
+            req = conn.execute("SELECT * FROM approvals WHERE approval_id=? AND run_id=?",
+                               (state["approval_id"], run_id)).fetchone()
+            if req is None:
+                raise RuntimeError("missing approval")
+            if req["state"] == "pending" and time.time() < req["expires"]:
+                return True, None
+            state["status"] = "running"
+            state.pop("approval_id")
+            args = json.loads(req["arguments_json"])
+            allowed = (self.security is not None
+                       and argument_digest(args) == req["digest"]
+                       and req["step"] == state["steps"]
+                       and self.security.authorize(req["tool"], args).decision is Decision.APPROVAL)
+            if req["state"] == "approved" and time.time() < req["expires"] and allowed:
+                key = f"{run_id}:{state['steps']}"
+                tool = self.tools[req["tool"]]
+                state["pending"] = key
+                conn.execute("INSERT INTO effects VALUES (?,?,?,?,?,?,?,NULL)",
+                             (run_id, state["steps"], key, tool.name,
+                              self._mode(tool), req["arguments_json"], "pending"))
+                conn.execute("UPDATE approvals SET state='consumed' WHERE approval_id=?",
+                             (req["approval_id"],))
+                self._emit(state, "approval_consumed", req["digest"])
+                self._emit(state, "tool_planned", tool.name)
+                self._save(conn, run_id, state)
+                return False, key
+            code = "APPROVAL_DENIED" if req["state"] == "denied" else (
+                "APPROVAL_EXPIRED" if time.time() >= req["expires"] else "APPROVAL_INVALID")
+            if code == "APPROVAL_EXPIRED":
+                conn.execute("UPDATE approvals SET state='expired' WHERE approval_id=?",
+                             (req["approval_id"],))
+            self._observe(state, ToolResult(req["tool"], False, "null", code),
+                          "tool_rejected", code)
+            self._close(state, RunStatus.FAILED, error=code)
+            self._save(conn, run_id, state)
+            return False, None
+
+    def _check_read(self, row, state):
+        if "security_fingerprint" in state or self.security is not None:
+            if self.security is None or row["config"] != self.config:
+                raise PermissionError("security configuration mismatch")
+
     def inspect(self, run_id: str) -> RunResult:
         conn = self._connect()
         try:
-            _, state = self._load(conn, run_id)
+            row, state = self._load(conn, run_id)
+            self._check_read(row, state)
             return self._result(run_id, state)
         finally:
             conn.close()
@@ -171,7 +282,8 @@ class DurableRuntime:
         """Metadata only; persisted arguments and outputs are intentionally omitted."""
         conn = self._connect()
         try:
-            self._load(conn, run_id)
+            row, state = self._load(conn, run_id)
+            self._check_read(row, state)
             return [dict(x) for x in conn.execute(
                 "SELECT step, operation_key, tool, mode, state FROM effects "
                 "WHERE run_id=? ORDER BY step", (run_id,))]
@@ -228,6 +340,30 @@ class DurableRuntime:
                         if code:
                             self._observe(state, ToolResult(action.name, False, "null", code),
                                           "tool_rejected", code)
+                        elif self.security is not None:
+                            auth = self.security.authorize(tool.name, args)
+                            self._emit(state, "policy_decision", _json({
+                                "tool": tool.name, "decision": auth.decision.value,
+                                "reason": auth.reason, "digest": argument_digest(args)}))
+                            if auth.decision is Decision.DENY:
+                                self._observe(state, ToolResult(tool.name, False, "null", auth.reason),
+                                              "tool_rejected", auth.reason)
+                            elif auth.decision is Decision.APPROVAL:
+                                approval_id = str(uuid4())
+                                state["approval_id"] = approval_id
+                                state["status"] = "waiting_approval"
+                                conn.execute("INSERT INTO approvals VALUES (?,?,?,?,?,?,?,'pending',NULL)",
+                                             (approval_id, run_id, state["steps"], tool.name,
+                                              _json(args), argument_digest(args),
+                                              time.time() + self.security.approval_ttl_seconds))
+                                self._emit(state, "approval_requested", approval_id)
+                            else:
+                                key = f"{run_id}:{state['steps']}"
+                                state["pending"] = key
+                                conn.execute("INSERT INTO effects VALUES (?,?,?,?,?,?,?,NULL)",
+                                             (run_id, state["steps"], key, tool.name,
+                                              self._mode(tool), _json(args), "pending"))
+                                self._emit(state, "tool_planned", tool.name)
                         else:
                             key = f"{run_id}:{state['steps']}"
                             state["pending"] = key
@@ -270,6 +406,28 @@ class DurableRuntime:
             # may conservatively fail it before dispatch; never resend it.
             tool = self.tools[effect["tool"]]
             args = json.loads(effect["arguments_json"])
+            if self.security is not None:
+                auth = self.security.authorize(tool.name, args)
+                approved = False
+                if auth.decision is Decision.APPROVAL:
+                    grant = conn.execute("SELECT * FROM approvals WHERE run_id=? AND step=?",
+                                         (run_id, effect["step"])).fetchone()
+                    approved = (grant is not None and grant["state"] == "consumed"
+                                and grant["tool"] == tool.name
+                                and grant["digest"] == argument_digest(args)
+                                and time.time() < grant["expires"])
+                permit = auth.decision is Decision.ALLOW or approved
+                self._emit(state, "dispatch_authorization", _json({
+                    "tool": tool.name, "allowed": permit, "digest": argument_digest(args)}))
+                if not permit:
+                    result = ToolResult(tool.name, False, "null", "DISPATCH_DENIED")
+                    conn.execute("UPDATE effects SET state='completed',result_json=? WHERE operation_key=?",
+                                 (_json(asdict(result)), key))
+                    state["pending"] = None
+                    self._observe(state, result, "tool_rejected", "DISPATCH_DENIED")
+                    self._close(state, RunStatus.FAILED, error="DISPATCH_DENIED")
+                    self._save(conn, run_id, state)
+                    return
             self._emit(state, "tool_started", tool.name)
             transactional = isinstance(tool, TransactionalTool)
             if transactional:
@@ -311,9 +469,18 @@ class DurableRuntime:
             with self._transaction() as conn:
                 row, state = self._load(conn, run_id)
                 self._check(row, policy_id)
-                if state["status"] != "running":
+                waiting = state["status"] == "waiting_approval"
+                if state["status"] != "running" and not waiting:
                     return self._result(run_id, state)
                 pending = state["pending"]
+            if waiting:
+                paused, key = self._advance_approval(run_id, policy_id)
+                if paused:
+                    return self.inspect(run_id)
+                if key is not None:
+                    self.fault_hook("after_intent_commit")
+                    self._dispatch(run_id, key, policy_id)
+                continue
             if pending is not None:
                 self._dispatch(run_id, None, policy_id)
                 continue
