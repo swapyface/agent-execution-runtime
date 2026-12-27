@@ -17,6 +17,7 @@ def _json(value: object) -> str:
 
 class RunStatus(str, Enum):
     RUNNING = "running"
+    WAITING_APPROVAL = "waiting_approval"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     EXHAUSTED = "exhausted"

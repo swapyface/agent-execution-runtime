@@ -22,3 +22,4 @@ jobs:
       - run: python benchmarks/durable_bench.py --iterations 5
       - run: python benchmarks/tools_bench.py --iterations 5
       - run: python benchmarks/context_bench.py --iterations 5
+      - run: python benchmarks/security_bench.py --iterations 5

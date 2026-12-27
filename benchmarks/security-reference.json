@@ -1,0 +1,37 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations": 100,
+    "warmup": 5,
+    "synthetic_human_decision": true
+  },
+  "latency": {
+    "unguarded": {
+      "count": 100,
+      "median_ms": 2.014602,
+      "p95_ms": 3.889658
+    },
+    "allowed": {
+      "count": 100,
+      "median_ms": 2.351784,
+      "p95_ms": 4.032198
+    },
+    "denied": {
+      "count": 100,
+      "median_ms": 1.635442,
+      "p95_ms": 3.617475
+    },
+    "approval_workflow": {
+      "count": 100,
+      "median_ms": 4.473598,
+      "p95_ms": 6.778198
+    }
+  },
+  "denied_attempts_including_warmup": 105,
+  "unauthorized_dispatched_effects": 0,
+  "committed_effects_including_warmup": 315,
+  "approved_operations_including_warmup": 105
+}

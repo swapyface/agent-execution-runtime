@@ -17,3 +17,5 @@ from .context import (ContextBudget, ContextBudgetError, ContextAssembler,
 __all__ += ["MemoryScope", "MemoryRecord", "MemoryHit", "MemoryStore",
             "ContextBudget", "ContextBudgetError", "ContextAssembler",
             "AssembledContext", "ContextPolicy", "byte_units"]
+from .security import Principal, ToolRule, SecurityPolicy, Decision, Authorization
+__all__ += ["Principal", "ToolRule", "SecurityPolicy", "Decision", "Authorization"]

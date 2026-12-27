@@ -53,8 +53,9 @@ See [architecture and constraints](docs/architecture.md) and [roadmap](docs/road
 they can block, consume resources or produce side effects before a result is
 validated. Budgets are invocation-count and retained-output limits, not
 wall-clock, memory, cost, or security limits. The original AgentRuntime has no persistence; DurableRuntime adds local SQLite
-checkpoints. No adversarial sandbox, identity, authorization, distributed execution or live
-model integration exists yet. v0.3 adds a bounded POSIX subprocess boundary.
+checkpoints. No adversarial sandbox, identity provider, distributed execution or live
+model integration exists yet. v0.3 adds a bounded POSIX subprocess boundary;
+v0.5 adds opt-in tool authorization using application-supplied identities.
 A successful terminal state means the policy supplied a nonempty final answer,
 not that its factual correctness or task completion was independently evaluated.
 
@@ -105,3 +106,15 @@ See [context architecture and constraints](docs/context.md) and
 ```bash
 python benchmarks/context_bench.py --iterations 100
 ```
+
+
+## v0.5 — Authorization and durable approvals
+
+The opt-in guarded DurableRuntime binds an application-supplied principal to
+deny-by-default tool rules, argument constraints and durable one-time approval
+requests. Reauthorization occurs before dispatch. It is an application
+authorization reference, not an identity provider, sandbox or general
+prompt-injection detector. Unguarded paths remain available for trusted examples.
+
+See [policy enforcement, trust model and approval example](docs/security.md)
+and [reference benchmark](benchmarks/security-reference.json).
