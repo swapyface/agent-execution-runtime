@@ -11,6 +11,7 @@ import time
 from typing import Callable, Mapping
 from uuid import uuid4
 
+from .replay import decision_record, create_tape
 from .security import Decision, SecurityPolicy, Principal, argument_digest
 
 from .core import (AgentRuntime, Event, Finish, JsonValue, Policy, RunResult,
@@ -48,7 +49,7 @@ class DurableRuntime:
                  *, deployment_id: str, max_steps: int = 8,
                  max_tool_calls: int = 4, max_result_bytes: int = 8192,
                  fault_hook: Callable[[str], None] | None = None,
-                 security: SecurityPolicy | None = None):
+                 security: SecurityPolicy | None = None, record_replay: bool = False):
         if not isinstance(deployment_id, str) or not deployment_id.strip():
             raise ValueError("deployment_id must be nonempty")
         if str(database) in ("", ":memory:"):
@@ -66,6 +67,9 @@ class DurableRuntime:
         if security is not None and not isinstance(security, SecurityPolicy):
             raise ValueError("invalid security policy")
         self._security = security
+        if type(record_replay) is not bool:
+            raise ValueError("record_replay must be boolean")
+        self.record_replay = record_replay
         config_data = {
             "deployment": deployment_id, "max_steps": max_steps,
             "max_tool_calls": max_tool_calls, "max_result_bytes": max_result_bytes,
@@ -75,6 +79,8 @@ class DurableRuntime:
         }
         if security is not None:
             config_data["security"] = security.fingerprint()
+        if record_replay:
+            config_data["record_replay"] = True
         self.config = hashlib.sha256(_json(config_data).encode()).hexdigest()
         conn = self._connect()
         try:
@@ -139,7 +145,7 @@ class DurableRuntime:
     @staticmethod
     def _emit(state, kind, detail=""):
         state["events"].append(asdict(Event(len(state["events"]), kind,
-                                             state["steps"], detail)))
+                                             state["steps"], detail, time.time_ns())))
 
     @classmethod
     def _close(cls, state, status, *, answer=None, error=None):
@@ -176,6 +182,8 @@ class DurableRuntime:
             raise ValueError("invalid run id")
         state = dict(task=task, status="running", steps=0, attempts=0, answer=None,
                      error_code=None, events=[], observations=[], pending=None)
+        if self.record_replay:
+            state["decisions"] = []
         if self.security is not None:
             state["security_fingerprint"] = self.security.fingerprint()
         self._emit(state, "run_started")
@@ -286,6 +294,18 @@ class DurableRuntime:
         finally:
             conn.close()
 
+    def export_replay(self, run_id: str) -> dict:
+        """Trusted, opt-in export of sensitive recorded decisions; terminal only."""
+        conn = self._connect()
+        try:
+            row, state = self._load(conn, run_id)
+            if not self.record_replay or row["config"] != self.config or "decisions" not in state:
+                raise PermissionError("replay recording not authorized")
+            return create_tape(self._result(run_id, state), state["task"],
+                               self.max_steps, tuple(sorted(self.tools)), state["decisions"])
+        finally:
+            conn.close()
+
     def ledger(self, run_id: str) -> list[dict]:
         """Metadata only; persisted arguments and outputs are intentionally omitted."""
         conn = self._connect()
@@ -322,11 +342,18 @@ class DurableRuntime:
                 view = View(state["task"], state["steps"],
                             self.max_steps - state["steps"], tuple(sorted(self.tools)),
                             tuple(ToolResult(**o) for o in state["observations"]))
+                started = time.monotonic_ns()
                 try:
                     action = policy(view)
                 except Exception:
+                    state["events"][-1]["duration_ns"] = time.monotonic_ns() - started
+                    if self.record_replay:
+                        state["decisions"].append({"step": state["steps"], "kind": "policy_error"})
                     self._close(state, RunStatus.FAILED, error="POLICY_ERROR")
                 else:
+                    state["events"][-1]["duration_ns"] = time.monotonic_ns() - started
+                    if self.record_replay:
+                        state["decisions"].append({"step": state["steps"], **decision_record(action)})
                     if isinstance(action, Finish):
                         if isinstance(action.answer, str) and action.answer.strip():
                             self._close(state, RunStatus.SUCCEEDED, answer=action.answer)

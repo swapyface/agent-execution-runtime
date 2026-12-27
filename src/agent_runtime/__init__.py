@@ -21,3 +21,6 @@ from .security import Principal, ToolRule, SecurityPolicy, Decision, Authorizati
 __all__ += ["Principal", "ToolRule", "SecurityPolicy", "Decision", "Authorization"]
 from .orchestration import NodeSpec, Worker, NodeResult, WorkflowResult, WorkflowScheduler
 __all__ += ["NodeSpec", "Worker", "NodeResult", "WorkflowResult", "WorkflowScheduler"]
+from .telemetry import TelemetryReport, run_report, workflow_report
+from .replay import replay_run, verify_policy
+__all__ += ["TelemetryReport", "run_report", "workflow_report", "replay_run", "verify_policy"]
