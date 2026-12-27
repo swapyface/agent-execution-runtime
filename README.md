@@ -118,3 +118,15 @@ prompt-injection detector. Unguarded paths remain available for trusted examples
 
 See [policy enforcement, trust model and approval example](docs/security.md)
 and [reference benchmark](benchmarks/security-reference.json).
+
+
+## v0.6 — Multi-agent orchestration
+
+The local durable DAG scheduler validates operator-defined worker assignments,
+executes independent nodes concurrently and joins dependency outputs. Stable
+child IDs support restart without creating replacement child executions;
+failure propagation, approval waiting and per-workflow worker limits are
+explicit. This is local threaded orchestration, not distributed execution.
+
+See [orchestration architecture and recovery](docs/orchestration.md) and
+[reference benchmark](benchmarks/orchestration-reference.json).

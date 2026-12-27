@@ -40,3 +40,6 @@ explicit scoped retrieval and a policy adapter without changing tool dispatch.
 
 The opt-in v0.5 [authorization layer](security.md) evaluates explicit roles and
 argument rules before planning and dispatch, with durable approval pauses.
+
+The v0.6 [orchestration layer](orchestration.md) schedules validated local DAGs
+with stable durable child run IDs and bounded per-workflow thread concurrency.

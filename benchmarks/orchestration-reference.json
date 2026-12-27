@@ -1,0 +1,29 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations": 20,
+    "warmup": 2,
+    "workers": 4,
+    "fan_out": 8,
+    "join_nodes": 1,
+    "simulated_wait_ms_per_node": 20,
+    "separate_worker_databases": true
+  },
+  "sequential": {
+    "count": 20,
+    "median_ms": 259.695209,
+    "p95_ms": 323.89898
+  },
+  "parallel": {
+    "count": 20,
+    "median_ms": 118.63737,
+    "p95_ms": 165.936165
+  },
+  "median_speedup": 2.189,
+  "observed_peak_sequential": 1,
+  "observed_peak_parallel": 4,
+  "successful_measured_nodes": 360
+}

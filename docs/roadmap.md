@@ -7,7 +7,7 @@
 | v0.3 | Tool registry extensions, MCP and process isolation | Implemented |
 | v0.4 | Context and memory budgets | Implemented |
 | v0.5 | Authorization and human approvals | Implemented |
-| v0.6 | Scheduling, concurrency and orchestration | Planned |
+| v0.6 | Scheduling, concurrency and orchestration | Implemented |
 | v0.7 | Tracing and replay | Planned |
 | v0.8 | Load and fault-injection benchmarks | Planned |
 | v1.0 | API, Docker, end-to-end validation and documentation | Planned |

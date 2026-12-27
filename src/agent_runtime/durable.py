@@ -166,18 +166,26 @@ class DurableRuntime:
     def _save(conn, run_id, state):
         conn.execute("UPDATE runs SET snapshot=? WHERE run_id=?", (_json(state), run_id))
 
-    def start(self, task: str, *, policy_id: str) -> str:
+    def start(self, task: str, *, policy_id: str, run_id: str | None = None) -> str:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("task must be nonempty")
         if not isinstance(policy_id, str) or not policy_id.strip():
             raise ValueError("policy_id must be nonempty")
-        run_id = str(uuid4())
+        run_id = str(uuid4()) if run_id is None else run_id
+        if not isinstance(run_id, str) or not run_id.strip() or len(run_id) > 128:
+            raise ValueError("invalid run id")
         state = dict(task=task, status="running", steps=0, attempts=0, answer=None,
                      error_code=None, events=[], observations=[], pending=None)
         if self.security is not None:
             state["security_fingerprint"] = self.security.fingerprint()
         self._emit(state, "run_started")
         with self._transaction() as conn:
+            existing = conn.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+            if existing is not None:
+                self._check(existing, policy_id)
+                if json.loads(existing["snapshot"])["task"] != task:
+                    raise ValueError("run id already bound to another task")
+                return run_id
             conn.execute("INSERT INTO runs VALUES (?,?,?,?)",
                          (run_id, self.config, policy_id, _json(state)))
         return run_id

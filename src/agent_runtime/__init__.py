@@ -19,3 +19,5 @@ __all__ += ["MemoryScope", "MemoryRecord", "MemoryHit", "MemoryStore",
             "AssembledContext", "ContextPolicy", "byte_units"]
 from .security import Principal, ToolRule, SecurityPolicy, Decision, Authorization
 __all__ += ["Principal", "ToolRule", "SecurityPolicy", "Decision", "Authorization"]
+from .orchestration import NodeSpec, Worker, NodeResult, WorkflowResult, WorkflowScheduler
+__all__ += ["NodeSpec", "Worker", "NodeResult", "WorkflowResult", "WorkflowScheduler"]
