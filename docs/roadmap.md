@@ -10,4 +10,4 @@
 | v0.6 | Scheduling, concurrency and orchestration | Implemented |
 | v0.7 | Tracing, execution metrics, deterministic replay and telemetry export | Implemented |
 | v0.8 | Bounded admission, load testing, fault injection and profiling | Implemented |
-| v1.0 | API, Docker, end-to-end validation and documentation | Planned |
+| v1.0 | Authenticated API, SSE, approvals, monitoring, Docker and end-to-end validation | Implemented |

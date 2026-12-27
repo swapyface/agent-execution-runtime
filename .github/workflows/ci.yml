@@ -27,3 +27,20 @@ jobs:
       - run: python benchmarks/telemetry_bench.py --iterations 5
       - run: python benchmarks/load_bench.py --jobs 12 --workers 1 2 --profile-runs 2
       - run: python benchmarks/fault_bench.py --iterations 1
+      - run: python benchmarks/serving_bench.py --iterations 5 --clients 1 2
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agent-runtime:test .
+      - name: Run non-root image and HTTP smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AGENT_RUNTIME_AUTH="$(python -c 'import json,secrets; print(json.dumps([{"tenant":"ci","subject":s,"roles":[r],"token":secrets.token_urlsafe(32)} for s,r in [("client","submitter"),("reviewer","reviewer"),("ops","monitor")]]))')"
+          docker run -d --name runtime-ci -p 127.0.0.1:18080:8080 -e AGENT_RUNTIME_AUTH agent-runtime:test
+          test "$(docker exec runtime-ci id -u)" = 10001
+          python examples/api_smoke.py --url http://127.0.0.1:18080
+      - name: Clean up container
+        if: always()
+        run: docker rm -fv runtime-ci || true

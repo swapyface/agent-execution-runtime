@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-execution-runtime"
-version = "0.8.0"
+version = "1.0.0"
 description = "Bounded, typed execution runtime for AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 agent-runtime-demo = "agent_runtime.demo:main"
+agent-runtime-serve = "agent_runtime.serving:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

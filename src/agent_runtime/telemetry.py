@@ -113,7 +113,7 @@ class _Builder:
                    "durations": durations, "omitted_spans": self.omitted}
         traces = {"resourceSpans": [{"resource": {"attributes": [
             _attribute("service.name", "agent-execution-runtime")]},
-            "scopeSpans": [{"scope": {"name": "agent_runtime", "version": "0.8.0"},
+            "scopeSpans": [{"scope": {"name": "agent_runtime", "version": "1.0.0"},
                             "spans": self.spans}]}]}
         return TelemetryReport(metrics, traces)
 
