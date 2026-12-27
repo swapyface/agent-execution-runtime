@@ -41,6 +41,9 @@ jobs:
           docker run -d --name runtime-ci -p 127.0.0.1:18080:8080 -e AGENT_RUNTIME_AUTH agent-runtime:test
           test "$(docker exec runtime-ci id -u)" = 10001
           python examples/api_smoke.py --url http://127.0.0.1:18080
+      - name: Container diagnostics on failure
+        if: failure()
+        run: docker logs runtime-ci || true
       - name: Clean up container
         if: always()
         run: docker rm -fv runtime-ci || true

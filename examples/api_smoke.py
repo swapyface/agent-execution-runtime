@@ -29,20 +29,26 @@ def wait_status(url, path, token, status):
     raise TimeoutError("run did not reach expected status")
 
 
+def wait_ready(url):
+    deadline=time.monotonic()+30
+    while True:
+        try:
+            request(url,"/readyz")
+            return
+        except (OSError, HTTPError, URLError):
+            # Container port publication can precede the listening socket;
+            # a reset/refusal is transient only for this readiness probe.
+            if time.monotonic()>=deadline:
+                raise
+            time.sleep(.25)
+
+
 def smoke(url, entries):
     submit = next(e for e in entries if "submitter" in e["roles"])
     review = next(e for e in entries if "reviewer" in e["roles"] and e["tenant"]==submit["tenant"]
                   and e["subject"]!=submit["subject"])
     monitor = next(e for e in entries if "monitor" in e["roles"])
-    deadline=time.monotonic()+30
-    while True:
-        try:
-            request(url,"/readyz")
-            break
-        except (HTTPError,URLError,TimeoutError):
-            if time.monotonic()>=deadline:
-                raise
-            time.sleep(.25)
+    wait_ready(url)
     token=submit["token"]
     path="/v1/runs/"+json.loads(request(url,"/v1/runs",token,{"operation":"credit","value":7}))["run_id"]
     wait_status(url,path,token,"waiting_approval")
