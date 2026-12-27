@@ -1,5 +1,7 @@
 # Agent Execution Runtime
 
+[![CI](https://github.com/swapyface/agent-execution-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/swapyface/agent-execution-runtime/actions/workflows/ci.yml)
+
 A dependency-free, CPU-friendly reference runtime for bounded AI-agent execution, durable workflows, tool policy enforcement, observability and authenticated local serving.
 The policy proposes typed decisions; the runtime validates tool arguments,
 enforces invocation budgets, records ordered events, and returns a terminal
@@ -214,3 +216,13 @@ a non-root user and persists SQLite in a volume.
 All workloads are offline or loopback, with no paid model APIs. Machine-specific
 reference results are not performance guarantees. CI runs tests and benchmark
 smokes on Python 3.11 and 3.12 and builds/smoke-tests the Docker image.
+
+## Benchmark visualization and demonstration
+
+![Measured benchmark chart](docs/benchmark-chart.svg)
+
+Source: [benchmarks/serving-reference.json](benchmarks/serving-reference.json). 100 runs per case; loopback SQLite workload, lower is better.
+
+[Watch the short demonstration / benchmark walkthrough](docs/demo.mp4). See [demonstration notes](docs/demo.md) for reproduction and scope.
+
+[Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
