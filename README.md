@@ -1,10 +1,19 @@
 # Agent Execution Runtime
 
-A dependency-free, CPU-friendly foundation for bounded AI-agent execution.
+A dependency-free, CPU-friendly reference runtime for bounded AI-agent execution, durable workflows, tool policy enforcement, observability and authenticated local serving.
 The policy proposes typed decisions; the runtime validates tool arguments,
 enforces invocation budgets, records ordered events, and returns a terminal
 outcome. The core is synchronous and in-memory; v0.2 adds an opt-in durable SQLite runtime.
-Neither path is a secure production runtime.
+The reference implementation is not a hardened production runtime.
+
+## v1.0 at a glance
+
+- Typed, budgeted agent execution and local durable recovery.
+- Tool registry and MCP stdio adapter, scoped context/memory, authorization and approvals.
+- Local DAG scheduling, correlated traces, offline replay, bounded admission and fault testing.
+- Authenticated HTTP submission/status/resume, SSE, approval review, JSON/Prometheus monitoring, Docker.
+
+See the [serving guide](docs/serving.md), [architecture](docs/architecture.md), [reliability guide](docs/reliability.md) and [benchmark index](#benchmark-index).
 
 ## Quick start
 
@@ -171,3 +180,37 @@ See [reliability architecture and benchmark interpretation](docs/reliability.md)
 python benchmarks/load_bench.py --jobs 200 --workers 1 4 8 --profile-runs 30
 python benchmarks/fault_bench.py --iterations 5
 ```
+
+
+## v1.0 — Serving and deployment
+
+Start the local API with fresh operator credentials (see the [serving guide](docs/serving.md)
+for generation, roles, endpoint contract, examples and limitations).
+
+```bash
+agent-runtime-serve --database runtime.sqlite
+```
+
+The API uses the same durable runtime, security rules, bounded admission and
+telemetry components as the library. It exposes only deterministic reference
+operations, not a live LLM, arbitrary tool execution, remote workflow service
+or hardened internet-facing multi-tenant server. The Docker image runs as
+a non-root user and persists SQLite in a volume.
+
+## Benchmark index
+
+| Area | Reproducible reference |
+|---|---|
+| Durability | [durable](benchmarks/durable-reference.json) |
+| Tools | [tools](benchmarks/tools-reference.json) |
+| Context | [context](benchmarks/context-reference.json) |
+| Security | [security](benchmarks/security-reference.json) |
+| Orchestration | [orchestration](benchmarks/orchestration-reference.json) |
+| Telemetry and replay | [telemetry](benchmarks/telemetry-reference.json) |
+| Load and profiling | [load](benchmarks/load-reference.json) |
+| Process fault matrix | [fault](benchmarks/fault-reference.json) |
+| HTTP serving | [serving](benchmarks/serving-reference.json) |
+
+All workloads are offline or loopback, with no paid model APIs. Machine-specific
+reference results are not performance guarantees. CI runs tests and benchmark
+smokes on Python 3.11 and 3.12 and builds/smoke-tests the Docker image.

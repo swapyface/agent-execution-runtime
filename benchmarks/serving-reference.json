@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations_per_case": 100,
+    "warmup_per_case": 3,
+    "workers": 4,
+    "poll_interval_ms": 10,
+    "loopback": true
+  },
+  "cases": [
+    {
+      "concurrency": 1,
+      "completed": 100,
+      "runs_per_second": 51.67109314406032,
+      "ack_latency": {
+        "p50_ms": 2.6171345000420843,
+        "p95_ms": 4.918994000036037,
+        "p99_ms": 5.9903819999362895
+      },
+      "completion_latency": {
+        "p50_ms": 19.208208000009108,
+        "p95_ms": 24.393843999973797,
+        "p99_ms": 27.64129199999843
+      },
+      "status_polls": 194,
+      "peak_active": 1
+    },
+    {
+      "concurrency": 4,
+      "completed": 100,
+      "runs_per_second": 43.6294894247789,
+      "ack_latency": {
+        "p50_ms": 14.687922999996772,
+        "p95_ms": 61.93002700001671,
+        "p99_ms": 69.82503500000803
+      },
+      "completion_latency": {
+        "p50_ms": 74.70230200004835,
+        "p95_ms": 196.97829400001865,
+        "p99_ms": 229.5322769999757
+      },
+      "status_polls": 280,
+      "peak_active": 4
+    },
+    {
+      "concurrency": 8,
+      "completed": 100,
+      "runs_per_second": 40.18802951805493,
+      "ack_latency": {
+        "p50_ms": 21.852696499990998,
+        "p95_ms": 43.11729500000183,
+        "p99_ms": 68.50731800000176
+      },
+      "completion_latency": {
+        "p50_ms": 152.15879900000573,
+        "p95_ms": 482.62796999995317,
+        "p99_ms": 628.4251330000643
+      },
+      "status_polls": 527,
+      "peak_active": 4
+    }
+  ]
+}
