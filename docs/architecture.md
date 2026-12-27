@@ -1,5 +1,9 @@
 # Execution model
 
+![System overview](architecture.svg)
+
+The serving reference exposes deterministic local operations. BoundedExecutor limits admitted work. The durable loop owns state, typed policy choices, effect bookkeeping and reauthorization before dispatch; approval waits pause execution. The DAG scheduler is a separate optional caller. Subprocess and MCP stdio boundaries are not hardened sandboxes; telemetry omits payloads while opt-in replay tapes are sensitive.
+
 The runtime accepts a task and a policy callable. A policy receives a frozen
 view of the current step, remaining steps, registered tool names, and prior
 tool observations. It returns either a ToolCall or Finish. The runtime owns
