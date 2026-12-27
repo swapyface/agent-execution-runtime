@@ -9,5 +9,5 @@
 | v0.5 | Authorization and human approvals | Implemented |
 | v0.6 | Scheduling, concurrency and orchestration | Implemented |
 | v0.7 | Tracing, execution metrics, deterministic replay and telemetry export | Implemented |
-| v0.8 | Load and fault-injection benchmarks | Planned |
+| v0.8 | Bounded admission, load testing, fault injection and profiling | Implemented |
 | v1.0 | API, Docker, end-to-end validation and documentation | Planned |

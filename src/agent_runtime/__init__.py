@@ -24,3 +24,5 @@ __all__ += ["NodeSpec", "Worker", "NodeResult", "WorkflowResult", "WorkflowSched
 from .telemetry import TelemetryReport, run_report, workflow_report
 from .replay import replay_run, verify_policy
 __all__ += ["TelemetryReport", "run_report", "workflow_report", "replay_run", "verify_policy"]
+from .admission import AdmissionMetrics, BoundedExecutor, OverloadedError, AdmissionClosedError
+__all__ += ["AdmissionMetrics", "BoundedExecutor", "OverloadedError", "AdmissionClosedError"]
