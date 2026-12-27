@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import time
 from types import MappingProxyType
 from typing import Callable
 from uuid import UUID, uuid4, uuid5
@@ -185,8 +186,9 @@ class WorkflowScheduler:
         except CycleError:
             raise ValueError("workflow must be acyclic") from None
         wid = str(uuid4())
+        created = time.time_ns()
         snapshot = {n.node_id: {"spec": asdict(n), "run_id": str(uuid5(UUID(wid), n.node_id)),
-                                "status": "pending", "answer": None, "error_code": None}
+                                "status": "pending", "answer": None, "error_code": None, "created_ns": created}
                     for n in nodes}
         with self._tx() as conn:
             conn.execute("INSERT INTO workflows_v1 VALUES (?,?,?)",
@@ -213,6 +215,23 @@ class WorkflowScheduler:
         with self._tx() as conn:
             return self._result(wid, self._load(conn, wid))
 
+    def telemetry_inputs(self, wid: str):
+        """Metadata and child snapshots for a best-effort read-only trace."""
+        with self._tx() as conn:
+            state = self._load(conn, wid)
+        result = self._result(wid, state)
+        nodes = []
+        for key, node in sorted(state.items()):
+            child = None
+            if "scheduled_ns" in node or node["status"] not in {"pending", "skipped"}:
+                try:
+                    child = self.workers[node["spec"]["worker"]].runtime.inspect(node["run_id"])
+                except KeyError:
+                    pass
+            timings = {k: node.get(k) for k in ("created_ns", "scheduled_ns", "finished_ns")}
+            nodes.append((key, node["status"], timings, child))
+        return result.status, nodes
+
     def _execute(self, node, task):
         worker = self.workers[node["spec"]["worker"]]
         # A stable child ID closes the crash window between scheduling and
@@ -237,7 +256,7 @@ class WorkflowScheduler:
                                 state[dep]["status"] in {"failed", "skipped"}
                                 for dep in node["spec"]["depends_on"]
                             ):
-                                node.update(status="skipped", error_code="DEPENDENCY_FAILED")
+                                node.update(status="skipped", error_code="DEPENDENCY_FAILED", finished_ns=time.time_ns())
                                 changed = True
                     # Persist skips and each intent before submitting work.
                     with self._tx() as conn:
@@ -254,10 +273,12 @@ class WorkflowScheduler:
                                       [{"node_id": dep, "trust": "untrusted", "answer": state[dep]["answer"]}
                                        for dep in deps]})
                         if len(task.encode("utf-8")) > self.max_task_bytes:
-                            node.update(status="failed", error_code="TASK_BUDGET")
+                            node.update(status="failed", error_code="TASK_BUDGET", finished_ns=time.time_ns())
                             with self._tx() as conn:
                                 self._save(conn, wid, state)
                             continue
+                        node.setdefault("scheduled_ns", time.time_ns())
+                        node.pop("finished_ns", None)
                         node.update(status="running", error_code=None)
                         with self._tx() as conn:
                             self._save(conn, wid, state)
@@ -294,5 +315,6 @@ class WorkflowScheduler:
                                 node.update(status="waiting_approval")
                             else:
                                 node.update(status="failed", error_code=result.error_code or result.status.value)
+                        node["finished_ns"] = time.time_ns()
                         with self._tx() as conn:
                             self._save(conn, wid, state)

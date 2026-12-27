@@ -130,3 +130,23 @@ explicit. This is local threaded orchestration, not distributed execution.
 
 See [orchestration architecture and recovery](docs/orchestration.md) and
 [reference benchmark](benchmarks/orchestration-reference.json).
+
+## v0.7 — Observability and deterministic replay
+
+Timestamped runtime events, policy latency, metadata-only execution metrics,
+correlated workflow/node/child-run spans, and offline OTLP/JSON trace export.
+Opt-in durable replay records committed policy decisions and observations,
+reconstructs terminal results without invoking tools, and can compare a trusted
+pure policy against recorded inputs. Replay tapes are sensitive; telemetry
+exports deliberately omit payloads.
+
+See [observability and replay](docs/observability.md) for examples, schema,
+privacy boundaries and limitations. Run the offline benchmark:
+
+```bash
+python benchmarks/telemetry_bench.py --iterations 100
+```
+
+[Measured benchmark results](benchmarks/telemetry-reference.json) include
+recording overhead, export latency, serialized sizes and replay verification.
+No network collector, paid API or model is required.

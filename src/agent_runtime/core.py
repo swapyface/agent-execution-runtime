@@ -1,7 +1,8 @@
 """Execution boundaries: the policy proposes; the runtime validates and executes."""
 from __future__ import annotations
 import json
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, replace
 from enum import Enum
 from types import MappingProxyType
 from typing import Callable, Mapping, Protocol, TypeAlias
@@ -94,6 +95,8 @@ class Event:
     kind: str
     step: int
     detail: str
+    timestamp_ns: int | None = None
+    duration_ns: int | None = None
 
 
 @dataclass(frozen=True)
@@ -139,7 +142,7 @@ class AgentRuntime:
         steps = 0
 
         def emit(kind: str, detail: str = "") -> None:
-            events.append(Event(len(events), kind, steps, detail))
+            events.append(Event(len(events), kind, steps, detail, time.time_ns()))
 
         def close(target: RunStatus, *, answer: str | None = None,
                   error: str | None = None) -> RunResult:
@@ -160,10 +163,13 @@ class AgentRuntime:
             emit("policy_called")
             view = View(task, steps, self.max_steps - steps,
                         tuple(sorted(self._tools)), tuple(observations))
+            started = time.monotonic_ns()
             try:
                 action = policy(view)
             except Exception:
+                events[-1] = replace(events[-1], duration_ns=time.monotonic_ns() - started)
                 return close(RunStatus.FAILED, error="POLICY_ERROR")
+            events[-1] = replace(events[-1], duration_ns=time.monotonic_ns() - started)
             if isinstance(action, Finish):
                 if not isinstance(action.answer, str) or not action.answer.strip():
                     return close(RunStatus.FAILED, error="INVALID_FINISH")

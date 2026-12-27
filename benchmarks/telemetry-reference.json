@@ -1,0 +1,36 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "workload": {
+    "iterations": 100,
+    "warmup": 2,
+    "policy_calls_per_run": 2,
+    "tool_calls_per_run": 1,
+    "network": false
+  },
+  "baseline": {
+    "median_ms": 3.048675,
+    "p95_ms": 6.682573
+  },
+  "recording": {
+    "median_ms": 3.227164,
+    "p95_ms": 6.092285
+  },
+  "telemetry": {
+    "median_ms": 0.196359,
+    "p95_ms": 0.682174
+  },
+  "replay_export_and_playback": {
+    "median_ms": 0.664162,
+    "p95_ms": 2.077017
+  },
+  "recording_median_delta_percent": 5.855,
+  "median_bytes": {
+    "otlp_trace": 1527.0,
+    "metrics": 487.0,
+    "replay_tape": 1427.0
+  },
+  "verified_replays": 100
+}
