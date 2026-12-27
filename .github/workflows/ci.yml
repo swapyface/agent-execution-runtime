@@ -25,3 +25,5 @@ jobs:
       - run: python benchmarks/security_bench.py --iterations 5
       - run: python benchmarks/orchestration_bench.py --iterations 3
       - run: python benchmarks/telemetry_bench.py --iterations 5
+      - run: python benchmarks/load_bench.py --jobs 12 --workers 1 2 --profile-runs 2
+      - run: python benchmarks/fault_bench.py --iterations 1

@@ -1,0 +1,91 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "iterations_per_case": 5,
+  "process_crashes_verified": 40,
+  "duplicate_effects_observed": 0,
+  "cases": [
+    {
+      "mode": "transactional",
+      "stage": "before_checkpoint_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 0,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 4.943014
+    },
+    {
+      "mode": "transactional",
+      "stage": "after_intent_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 0,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 3.526076
+    },
+    {
+      "mode": "transactional",
+      "stage": "after_tool_before_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 0,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 2.126744
+    },
+    {
+      "mode": "transactional",
+      "stage": "after_effect_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 1,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 1.762738
+    },
+    {
+      "mode": "external",
+      "stage": "before_checkpoint_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 0,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 3.998862
+    },
+    {
+      "mode": "external",
+      "stage": "after_intent_commit",
+      "verified": 5,
+      "status": "failed",
+      "error_code": "AMBIGUOUS_EFFECT",
+      "effects_before_recovery": 0,
+      "effects_after_recovery": 0,
+      "median_recovery_ms": 1.86632
+    },
+    {
+      "mode": "external",
+      "stage": "after_tool_before_commit",
+      "verified": 5,
+      "status": "failed",
+      "error_code": "AMBIGUOUS_EFFECT",
+      "effects_before_recovery": 1,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 1.961721
+    },
+    {
+      "mode": "external",
+      "stage": "after_effect_commit",
+      "verified": 5,
+      "status": "succeeded",
+      "error_code": null,
+      "effects_before_recovery": 1,
+      "effects_after_recovery": 1,
+      "median_recovery_ms": 2.682648
+    }
+  ]
+}

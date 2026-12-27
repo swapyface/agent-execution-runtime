@@ -150,3 +150,24 @@ python benchmarks/telemetry_bench.py --iterations 100
 [Measured benchmark results](benchmarks/telemetry-reference.json) include
 recording overhead, export latency, serialized sizes and replay verification.
 No network collector, paid API or model is required.
+
+## v0.8 — Load, backpressure and reliability
+
+BoundedExecutor provides process-local nonblocking admission with a fixed
+worker count, bounded outstanding work, explicit overload rejection,
+cancellable queued work, graceful shutdown and accounting metrics. Wrap
+trusted runtime/scheduler calls at an application admission boundary.
+
+The load benchmark compares shared and separate SQLite databases across worker
+counts, records throughput and P50/P95/P99 end-to-end latency, measures CPU/heap
+and profiles synchronous execution. A crash matrix terminates child processes
+at four durable commit boundaries for both transactional and external effects.
+
+See [reliability architecture and benchmark interpretation](docs/reliability.md),
+[load reference results](benchmarks/load-reference.json) and
+[fault reference results](benchmarks/fault-reference.json).
+
+```bash
+python benchmarks/load_bench.py --jobs 200 --workers 1 4 8 --profile-runs 30
+python benchmarks/fault_bench.py --iterations 5
+```
